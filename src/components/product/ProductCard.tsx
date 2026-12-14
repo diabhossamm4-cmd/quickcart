@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { getEffectiveMaxQuantity } from "../../domain/pricing";
 import { useCartStore } from "../../store/cartStore";
 import { useWishlistStore } from "../../store/wishlistStore";
@@ -33,40 +33,46 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     setTimeout(() => setJustAdded(false), 1200);
   };
 
+  const navigateToProduct = () => router.push(`/product/${product.id}` as any);
+
   return (
-    <AnimatedPressable
-      scaleTo={0.96}
-      onPress={() => router.push(`/product/${product.id}` as any)}
-      accessibilityRole="button"
-      accessibilityLabel={`View ${product.title}, ${formatCurrency(product.price)}`}
+    <View
       className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-sm border border-gray-100 dark:border-slate-800/80 mb-4 flex-1 m-2"
     >
       {/* Product Image Frame */}
       <View className="relative w-full h-48 bg-gray-50/70 dark:bg-slate-800/50 overflow-hidden">
-        <SafeImage
-          uri={product.images[0]}
+        <AnimatedPressable
+          scaleTo={0.97}
+          onPress={navigateToProduct}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${product.title}, ${formatCurrency(product.price)}`}
           className="w-full h-full"
-          resizeMode="cover"
-        />
+        >
+          <SafeImage
+            uri={product.images[0]}
+            className="w-full h-full"
+            resizeMode="cover"
+          />
 
-        {/* Frosted Discount Pill */}
-        {product.discountPercentage && !isOutOfStock && (
-          <View className="absolute top-3 start-3 bg-red-500/90 backdrop-blur-md rounded-full px-2.5 py-0.5 shadow-sm">
-            <Text className="text-white text-[11px] font-black tracking-wide">
-              -{product.discountPercentage}%
-            </Text>
-          </View>
-        )}
+          {/* Frosted Discount Pill */}
+          {product.discountPercentage && !isOutOfStock && (
+            <View className="absolute top-3 start-3 bg-red-500/90 backdrop-blur-md rounded-full px-2.5 py-0.5 shadow-sm">
+              <Text className="text-white text-[11px] font-black tracking-wide">
+                -{product.discountPercentage}%
+              </Text>
+            </View>
+          )}
 
-        {isOutOfStock && (
-          <View className="absolute top-3 start-3 bg-gray-900/85 rounded-full px-2.5 py-0.5">
-            <Text className="text-white text-[10px] font-bold uppercase tracking-wider">
-              Out of Stock
-            </Text>
-          </View>
-        )}
+          {isOutOfStock && (
+            <View className="absolute top-3 start-3 bg-gray-900/85 rounded-full px-2.5 py-0.5">
+              <Text className="text-white text-[10px] font-bold uppercase tracking-wider">
+                Out of Stock
+              </Text>
+            </View>
+          )}
+        </AnimatedPressable>
 
-        {/* Animated Pop Heart */}
+        {/* Animated Pop Heart (Sibling to avoid nested button on Web) */}
         <View className="absolute top-2.5 end-2.5">
           <AnimatedHeart
             isFavorite={isFavorite}
@@ -78,17 +84,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
       {/* Card Body */}
       <View className="p-3.5">
-        <Text className="text-[11px] text-gray-400 dark:text-slate-400 uppercase font-bold tracking-wider mb-1">
-          {product.category}
-        </Text>
-        <Text
-          numberOfLines={2}
-          className="text-sm font-bold text-gray-900 dark:text-white mb-2 leading-snug h-10"
+        <Pressable
+          onPress={navigateToProduct}
+          accessibilityRole="button"
+          accessibilityLabel={`View details for ${product.title}`}
         >
-          {product.title}
-        </Text>
+          <Text className="text-[11px] text-gray-400 dark:text-slate-400 uppercase font-bold tracking-wider mb-1">
+            {product.category}
+          </Text>
+          <Text
+            numberOfLines={2}
+            className="text-sm font-bold text-gray-900 dark:text-white mb-2 leading-snug h-10"
+          >
+            {product.title}
+          </Text>
 
-        <StarRating rating={product.rating} reviewsCount={product.reviewsCount} />
+          <StarRating rating={product.rating} reviewsCount={product.reviewsCount} />
+        </Pressable>
 
         {/* Pricing & Morphing Add Button */}
         <View className="flex-row items-center justify-between mt-3.5 pt-2.5 border-t border-gray-100/70 dark:border-slate-800">
@@ -125,6 +137,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </AnimatedPressable>
         </View>
       </View>
-    </AnimatedPressable>
+    </View>
   );
 };

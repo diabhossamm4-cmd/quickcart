@@ -19,6 +19,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     <View className="flex-row items-center bg-gray-100 dark:bg-slate-800/80 rounded-2xl px-4 py-2 mx-4 my-2.5 min-h-[44px] border border-transparent dark:border-slate-700/60">
       <Feather name="search" size={18} color="#9CA3AF" />
       <TextInput
+        nativeID="quickcart-search"
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

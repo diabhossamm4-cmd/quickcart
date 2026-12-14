@@ -32,14 +32,23 @@ export default function TabLayout() {
               : "#FFFFFF",
           borderWidth: 1,
           borderColor: isDark ? "rgba(51, 65, 85, 0.8)" : "rgba(229, 231, 235, 0.9)",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: isDark ? 0.35 : 0.08,
-          shadowRadius: 20,
-          elevation: 10,
+          ...(Platform.OS === "web"
+            ? ({
+                boxShadow: isDark
+                  ? "0 10px 20px rgba(0, 0, 0, 0.35)"
+                  : "0 10px 20px rgba(0, 0, 0, 0.08)",
+                backdropFilter: "blur(24px)",
+                WebkitBackdropFilter: "blur(24px)",
+              } as any)
+            : {
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 10 },
+                shadowOpacity: isDark ? 0.35 : 0.08,
+                shadowRadius: 20,
+                elevation: 10,
+              }),
           paddingBottom: 8,
           paddingTop: 8,
-          ...(Platform.OS === "web" ? ({ backdropFilter: "blur(24px)", WebkitBackdropFilter: "blur(24px)" } as any) : {}),
         },
         tabBarLabelStyle: {
           fontSize: 10,
