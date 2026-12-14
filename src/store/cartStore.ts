@@ -1,19 +1,36 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import { PROMO_CODES } from "../data/mockData";
-import { CartItem, Product, PromoCode } from "../types";
-import { calculateOrderSummary } from "../utils/formatters";
+import { persist } from "zustand/middleware";
+import {
+  calculateCartSubtotal,
+  calculateOrderSummary,
+  getEffectiveMaxQuantity,
+} from "../domain/pricing";
+import { normalizeError, promoService } from "../services";
+import { CartItem, OrderSummaryType, Product, PromoCode } from "../types";
+import { zustandStorage } from "./storageAdapter";
+
+interface PromoActionResult {
+  success: boolean;
+  message: string;
+}
 
 interface CartState {
   items: CartItem[];
   activePromo: PromoCode | null;
-  addToCart: (product: Product, quantity?: number, selectedColor?: string, selectedSize?: string) => void;
+  addToCart: (
+    product: Product,
+    quantity?: number,
+    selectedColor?: string,
+    selectedSize?: string
+  ) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
-  applyPromoCode: (code: string) => { success: boolean; message: string };
+  applyPromoCode: (code: string) => PromoActionResult;
+  applyPromoCodeAsync: (code: string) => Promise<PromoActionResult>;
   removePromoCode: () => void;
   getTotalCount: () => number;
+  getSummary: () => OrderSummaryType;
 }
 
 export const useCartStore = create<CartState>()(
@@ -23,6 +40,9 @@ export const useCartStore = create<CartState>()(
       activePromo: null,
 
       addToCart: (product, quantity = 1, selectedColor, selectedSize) => {
+        const maxQty = getEffectiveMaxQuantity(product);
+        if (maxQty <= 0 || quantity <= 0) return;
+
         const itemId = `${product.id}-${selectedColor || "default"}-${selectedSize || "default"}`;
 
         set((state) => {
@@ -30,53 +50,84 @@ export const useCartStore = create<CartState>()(
 
           if (existingIndex > -1) {
             const newItems = [...state.items];
-            newItems[existingIndex].quantity += quantity;
+            const nextQty = Math.min(
+              maxQty,
+              newItems[existingIndex].quantity + Math.floor(quantity)
+            );
+            newItems[existingIndex] = {
+              ...newItems[existingIndex],
+              product,
+              quantity: nextQty,
+            };
             return { items: newItems };
           }
 
+          const clampedQty = Math.min(maxQty, Math.max(1, Math.floor(quantity)));
           return {
             items: [
               ...state.items,
-              { id: itemId, product, quantity, selectedColor, selectedSize },
+              { id: itemId, product, quantity: clampedQty, selectedColor, selectedSize },
             ],
           };
         });
       },
 
       removeFromCart: (itemId) => {
-        set((state) => ({
-          items: state.items.filter((item) => item.id !== itemId),
-        }));
+        set((state) => {
+          const nextItems = state.items.filter((item) => item.id !== itemId);
+          return {
+            items: nextItems,
+            activePromo: nextItems.length === 0 ? null : state.activePromo,
+          };
+        });
       },
 
       updateQuantity: (itemId, quantity) => {
-        if (quantity <= 0) {
+        const roundedQty = Math.floor(quantity);
+        if (roundedQty <= 0) {
           get().removeFromCart(itemId);
           return;
         }
         set((state) => ({
-          items: state.items.map((item) =>
-            item.id === itemId ? { ...item, quantity } : item
-          ),
+          items: state.items.map((item) => {
+            if (item.id !== itemId) return item;
+            const maxQty = getEffectiveMaxQuantity(item.product);
+            const clampedQty = maxQty > 0 ? Math.min(maxQty, roundedQty) : roundedQty;
+            return { ...item, quantity: clampedQty };
+          }),
         }));
       },
 
       clearCart: () => set({ items: [], activePromo: null }),
 
       applyPromoCode: (code) => {
-        const promo = PROMO_CODES.find((p) => p.code.toUpperCase() === code.trim().toUpperCase());
-        if (!promo) {
-          return { success: false, message: "Invalid promo code" };
+        const subtotal = calculateCartSubtotal(get().items);
+        if (promoService.validatePromoSync) {
+          const result = promoService.validatePromoSync(code, subtotal);
+          if (result.success && result.promo) {
+            set({ activePromo: result.promo });
+          }
+          return { success: result.success, message: result.message };
         }
-        const subtotal = get().items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-        if (promo.minSpend && subtotal < promo.minSpend) {
+
+        // Fallback if using an HTTP-only IPromoService without sync fast-path
+        void get().applyPromoCodeAsync(code);
+        return { success: true, message: "Validating promo code..." };
+      },
+
+      applyPromoCodeAsync: async (code) => {
+        const subtotal = calculateCartSubtotal(get().items);
+        try {
+          const promo = await promoService.validatePromo(code, subtotal);
+          set({ activePromo: promo });
           return {
-            success: false,
-            message: `Minimum spend of $${promo.minSpend} required for this code`,
+            success: true,
+            message: `Code applied! ${Math.round(promo.discountRate * 100)}% off`,
           };
+        } catch (err) {
+          const apiErr = normalizeError(err);
+          return { success: false, message: apiErr.message };
         }
-        set({ activePromo: promo });
-        return { success: true, message: `Code applied! ${promo.discountRate * 100}% off` };
       },
 
       removePromoCode: () => set({ activePromo: null }),
@@ -84,19 +135,17 @@ export const useCartStore = create<CartState>()(
       getTotalCount: () => {
         return get().items.reduce((acc, item) => acc + item.quantity, 0);
       },
+
+      getSummary: () => {
+        const { items, activePromo } = get();
+        const subtotal = calculateCartSubtotal(items);
+        const discountRate = activePromo ? activePromo.discountRate : 0;
+        return calculateOrderSummary(subtotal, discountRate);
+      },
     }),
     {
       name: "quickcart-cart-storage",
-      storage: createJSONStorage(() => {
-        if (typeof window !== "undefined" && window.localStorage) {
-          return window.localStorage;
-        }
-        return {
-          getItem: () => null,
-          setItem: () => {},
-          removeItem: () => {},
-        };
-      }),
+      storage: zustandStorage,
     }
   )
 );

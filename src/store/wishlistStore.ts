@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { Product } from "../types";
+import { zustandStorage } from "./storageAdapter";
 
 interface WishlistState {
   favorites: Product[];
@@ -32,16 +33,7 @@ export const useWishlistStore = create<WishlistState>()(
     }),
     {
       name: "quickcart-wishlist-storage",
-      storage: createJSONStorage(() => {
-        if (typeof window !== "undefined" && window.localStorage) {
-          return window.localStorage;
-        }
-        return {
-          getItem: () => null,
-          setItem: () => {},
-          removeItem: () => {},
-        };
-      }),
+      storage: zustandStorage,
     }
   )
 );

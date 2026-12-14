@@ -12,6 +12,7 @@ export default function CartScreen() {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
+  const isCartEmpty = items.length === 0;
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-gray-50/60 dark:bg-slate-950">
@@ -19,15 +20,20 @@ export default function CartScreen() {
         title={`Shopping Cart (${items.length})`}
         showCart={false}
         rightAction={
-          items.length > 0 ? (
-            <TouchableOpacity onPress={clearCart} className="px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40">
+          !isCartEmpty ? (
+            <TouchableOpacity
+              onPress={clearCart}
+              accessibilityRole="button"
+              accessibilityLabel="Clear shopping cart"
+              className="px-3.5 py-2 min-h-[44px] justify-center rounded-full bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 me-2"
+            >
               <Text className="text-xs font-bold text-red-500">Clear</Text>
             </TouchableOpacity>
           ) : null
         }
       />
 
-      {items.length === 0 ? (
+      {isCartEmpty ? (
         <EmptyState
           icon="shopping-bag"
           title="Your Cart is Empty"
@@ -50,8 +56,15 @@ export default function CartScreen() {
           {/* Checkout CTA */}
           <TouchableOpacity
             activeOpacity={0.9}
+            disabled={isCartEmpty}
             onPress={() => router.push("/checkout" as any)}
-            className="w-full bg-blue-600 py-4 rounded-2xl items-center justify-center shadow-lg mb-8 active:bg-blue-700 shadow-blue-300 dark:shadow-none"
+            accessibilityRole="button"
+            accessibilityLabel="Proceed to Checkout"
+            className={`w-full min-h-[52px] py-4 rounded-2xl items-center justify-center shadow-lg mb-8 ${
+              isCartEmpty
+                ? "bg-gray-300 dark:bg-slate-800"
+                : "bg-blue-600 active:bg-blue-700 shadow-blue-300 dark:shadow-none"
+            }`}
           >
             <Text className="text-white text-base font-black tracking-tight">
               Proceed to Checkout

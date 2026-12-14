@@ -24,6 +24,8 @@ export const PRODUCTS: Product[] = [
       "https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800&q=80"
     ],
     inStock: true,
+    stock: 25,
+    maxQuantity: 10,
     colors: ["#111827", "#E5E7EB", "#1E3A8A"],
     isFeatured: true,
   },
@@ -42,6 +44,8 @@ export const PRODUCTS: Product[] = [
       "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=800&q=80"
     ],
     inStock: true,
+    stock: 18,
+    maxQuantity: 10,
     colors: ["#000000", "#94A3B8", "#D97706"],
     isFeatured: true,
   },
@@ -60,6 +64,8 @@ export const PRODUCTS: Product[] = [
       "https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=800&q=80"
     ],
     inStock: true,
+    stock: 30,
+    maxQuantity: 10,
     sizes: ["US 8", "US 9", "US 10", "US 11"],
     colors: ["#EF4444", "#1E293B", "#3B82F6"],
     isFeatured: true,
@@ -79,6 +85,8 @@ export const PRODUCTS: Product[] = [
       "https://images.unsplash.com/photo-1556906781-9a412961c28c?w=800&q=80"
     ],
     inStock: true,
+    stock: 40,
+    maxQuantity: 15,
     sizes: ["S", "M", "L", "XL"],
     colors: ["#334155", "#0F172A", "#64748B"],
     isFeatured: false,
@@ -97,6 +105,8 @@ export const PRODUCTS: Product[] = [
       "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=800&q=80"
     ],
     inStock: true,
+    stock: 22,
+    maxQuantity: 10,
     colors: ["#1E293B", "#059669", "#EA580C"],
     isFeatured: false,
   },
@@ -112,6 +122,8 @@ export const PRODUCTS: Product[] = [
       "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=800&q=80"
     ],
     inStock: true,
+    stock: 50,
+    maxQuantity: 15,
     colors: ["#000000", "#78350F"],
     isFeatured: false,
   }
@@ -119,13 +131,16 @@ export const PRODUCTS: Product[] = [
 
 export const PROMO_CODES: PromoCode[] = [
   { code: "WELCOME10", discountRate: 0.10 },
+  { code: "QUICK15", discountRate: 0.15, minSpend: 50 },
   { code: "SAVE20", discountRate: 0.20, minSpend: 100 },
 ];
 
 export const DEFAULT_ADDRESSES: DeliveryAddress[] = [
   {
     id: "addr-1",
+    fullName: "Alex Morgan",
     title: "Home",
+    streetAddress: "742 Evergreen Terrace, Apt 4B",
     addressLine: "742 Evergreen Terrace, Apt 4B",
     city: "Cairo, Egypt",
     phone: "+20 100 123 4567",
@@ -133,7 +148,9 @@ export const DEFAULT_ADDRESSES: DeliveryAddress[] = [
   },
   {
     id: "addr-2",
+    fullName: "Alex Morgan",
     title: "Office",
+    streetAddress: "Tech Hub Tower, 12th Floor, New Cairo",
     addressLine: "Tech Hub Tower, 12th Floor, New Cairo",
     city: "Cairo, Egypt",
     phone: "+20 100 987 6543",

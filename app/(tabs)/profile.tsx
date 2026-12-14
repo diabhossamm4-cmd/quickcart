@@ -1,16 +1,25 @@
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Header } from "../../src/components/common/Header";
-import { ThemeToggle } from "../../src/components/common/ThemeToggle";
+import { useOrderStore } from "../../src/store/orderStore";
 
 export default function ProfileScreen() {
+  const router = useRouter();
+  const ordersCount = useOrderStore((state) => state.orders.length);
+
   const menuSections = [
     {
       title: "Orders & Activity",
       items: [
-        { icon: "package", label: "My Orders", badge: "2 active" },
+        {
+          icon: "package",
+          label: "My Orders",
+          badge: ordersCount > 0 ? `${ordersCount} orders` : undefined,
+          onPress: () => router.push("/orders" as any),
+        },
         { icon: "map-pin", label: "Shipping Addresses" },
         { icon: "credit-card", label: "Payment Methods" },
       ],
@@ -69,7 +78,10 @@ export default function ProfileScreen() {
                 <TouchableOpacity
                   key={itemIdx}
                   activeOpacity={0.7}
-                  className={`flex-row items-center justify-between p-3.5 ${
+                  onPress={(item as any).onPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  className={`flex-row items-center justify-between p-3.5 min-h-[48px] ${
                     itemIdx !== section.items.length - 1
                       ? "border-b border-gray-50 dark:border-slate-800/60"
                       : ""

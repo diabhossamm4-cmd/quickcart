@@ -1,13 +1,15 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { getEffectiveMaxQuantity } from "../../domain/pricing";
 import { useCartStore } from "../../store/cartStore";
 import { useWishlistStore } from "../../store/wishlistStore";
 import { Product } from "../../types";
 import { formatCurrency } from "../../utils/formatters";
 import { AnimatedHeart } from "../common/AnimatedHeart";
 import { AnimatedPressable } from "../common/AnimatedPressable";
+import { SafeImage } from "../common/SafeImage";
 import { StarRating } from "../common/StarRating";
 
 interface ProductCardProps {
@@ -21,8 +23,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isFavorite = useWishlistStore((state) => state.isFavorite(product.id));
 
   const [justAdded, setJustAdded] = useState(false);
+  const maxQty = getEffectiveMaxQuantity(product);
+  const isOutOfStock = !product.inStock || maxQty <= 0;
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     addToCart(product);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1200);
@@ -32,27 +37,37 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     <AnimatedPressable
       scaleTo={0.96}
       onPress={() => router.push(`/product/${product.id}` as any)}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${product.title}, ${formatCurrency(product.price)}`}
       className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-sm border border-gray-100 dark:border-slate-800/80 mb-4 flex-1 m-2"
     >
       {/* Product Image Frame */}
       <View className="relative w-full h-48 bg-gray-50/70 dark:bg-slate-800/50 overflow-hidden">
-        <Image
-          source={{ uri: product.images[0] }}
+        <SafeImage
+          uri={product.images[0]}
           className="w-full h-full"
           resizeMode="cover"
         />
 
         {/* Frosted Discount Pill */}
-        {product.discountPercentage && (
-          <View className="absolute top-3 left-3 bg-red-500/90 backdrop-blur-md rounded-full px-2.5 py-0.5 shadow-sm">
+        {product.discountPercentage && !isOutOfStock && (
+          <View className="absolute top-3 start-3 bg-red-500/90 backdrop-blur-md rounded-full px-2.5 py-0.5 shadow-sm">
             <Text className="text-white text-[11px] font-black tracking-wide">
               -{product.discountPercentage}%
             </Text>
           </View>
         )}
 
+        {isOutOfStock && (
+          <View className="absolute top-3 start-3 bg-gray-900/85 rounded-full px-2.5 py-0.5">
+            <Text className="text-white text-[10px] font-bold uppercase tracking-wider">
+              Out of Stock
+            </Text>
+          </View>
+        )}
+
         {/* Animated Pop Heart */}
-        <View className="absolute top-2.5 right-2.5">
+        <View className="absolute top-2.5 end-2.5">
           <AnimatedHeart
             isFavorite={isFavorite}
             onToggle={() => toggleWishlist(product)}
@@ -90,15 +105,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
           <AnimatedPressable
             scaleTo={0.88}
+            disabled={isOutOfStock}
             onPress={handleAddToCart}
-            className={`w-9 h-9 rounded-2xl items-center justify-center shadow-sm ${
-              justAdded ? "bg-green-600" : "bg-blue-600"
+            accessibilityRole="button"
+            accessibilityLabel={isOutOfStock ? `${product.title} out of stock` : `Add ${product.title} to cart`}
+            className={`min-w-[44px] min-h-[44px] rounded-2xl items-center justify-center shadow-sm ${
+              isOutOfStock
+                ? "bg-gray-200 dark:bg-slate-800"
+                : justAdded
+                ? "bg-green-600"
+                : "bg-blue-600"
             }`}
           >
             <Feather
-              name={justAdded ? "check" : "plus"}
+              name={isOutOfStock ? "slash" : justAdded ? "check" : "plus"}
               size={17}
-              color="#FFFFFF"
+              color={isOutOfStock ? "#9CA3AF" : "#FFFFFF"}
             />
           </AnimatedPressable>
         </View>

@@ -19,7 +19,10 @@ export const CategoryPill: React.FC<CategoryPillProps> = ({
     <AnimatedPressable
       scaleTo={0.92}
       onPress={onSelect}
-      className={`flex-row items-center px-4 py-2.5 rounded-full mr-2.5 border shadow-sm ${
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+      accessibilityLabel={`Filter by ${category.name}`}
+      className={`flex-row items-center px-4 py-2.5 min-h-[44px] rounded-full me-2.5 border shadow-sm ${
         isSelected
           ? "bg-blue-600 border-blue-600 shadow-blue-200 dark:shadow-none"
           : "bg-white/90 dark:bg-slate-800 border-gray-200/70 dark:border-slate-700"
@@ -31,7 +34,7 @@ export const CategoryPill: React.FC<CategoryPillProps> = ({
         color={isSelected ? "#FFFFFF" : "#9CA3AF"}
       />
       <Text
-        className={`ml-2 text-xs font-bold tracking-tight ${
+        className={`ms-2 text-xs font-bold tracking-tight ${
           isSelected ? "text-white" : "text-gray-800 dark:text-slate-200"
         }`}
       >
